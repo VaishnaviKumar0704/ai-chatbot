@@ -11,10 +11,11 @@ from rag_pipeline import (
 
 st.set_page_config(
     page_title="AI Support Assistant",
-    page_icon="🤖",
+    page_icon="logo.png",
     layout="wide"
 )
 
+st.image("logo.png", width=90)
 
 st.markdown(
     """
