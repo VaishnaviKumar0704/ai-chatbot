@@ -1,39 +1,16 @@
-def detect_intent(user_query):
-    """
-    Basic intent detection using keyword matching.
-    This can later be upgraded using an ML model or LLM classification.
-    """
-    query = user_query.lower()
+def detect_intent(user_message):
+    text = user_message.lower()
 
-    escalation_words = [
-        "manager", "human", "agent", "complaint", "legal",
-        "angry", "not solved", "escalate", "supervisor"
-    ]
+    if any(word in text for word in ["hi", "hello", "hey"]):
+        return "greeting"
 
-    refund_words = [
-        "refund", "return", "money back", "cancel", "payment",
-        "charged", "billing"
-    ]
+    if any(word in text for word in ["refund", "return", "payment", "billing", "invoice"]):
+        return "billing"
 
-    technical_words = [
-        "error", "bug", "not working", "login issue", "crash",
-        "failed", "unable", "problem"
-    ]
+    if any(word in text for word in ["error", "bug", "not working", "failed", "issue"]):
+        return "technical"
 
-    faq_words = [
-        "how", "what", "where", "when", "can i", "do you"
-    ]
+    if any(word in text for word in ["human", "agent", "support team", "escalate"]):
+        return "escalation"
 
-    if any(word in query for word in escalation_words):
-        return "Escalation Required"
-
-    if any(word in query for word in refund_words):
-        return "Refund/Billing Issue"
-
-    if any(word in query for word in technical_words):
-        return "Technical Issue"
-
-    if any(word in query for word in faq_words):
-        return "FAQ"
-
-    return "General Query"
+    return "general"

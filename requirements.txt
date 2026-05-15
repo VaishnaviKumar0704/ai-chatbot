@@ -1,3 +1,7 @@
 streamlit
-openai
+groq
+faiss-cpu
+sentence-transformers
+pypdf
+numpy
 python-dotenv

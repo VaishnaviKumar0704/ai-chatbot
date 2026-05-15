@@ -1,86 +1,70 @@
-from dotenv import load_dotenv
-load_dotenv()
-from openai import OpenAI
 import os
-from knowledge_base import load_faqs, find_best_faq_match
+
+from dotenv import load_dotenv
+from groq import Groq
+
+from escalation import escalation_message, should_escalate
 from intent_detector import detect_intent
-from escalation import create_escalation_ticket
-
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+from knowledge_base import search_faqs
 
 
-def generate_llm_response(user_query, chat_history, faq_answer=None, intent="General Query"):
-    """
-    Generate contextual chatbot response using OpenAI API.
-    """
-    system_prompt = """
-    You are a polite and helpful AI customer support chatbot.
+load_dotenv()
 
-    Your goals:
-    1. Answer customer questions clearly.
-    2. Use the FAQ answer when provided.
-    3. Keep the tone professional and friendly.
-    4. If the issue is complex, suggest escalation to a human support agent.
-    5. Do not make fake promises like guaranteed refunds or instant approvals.
-    """
 
-    context = ""
-    for message in chat_history[-6:]:
-        context += f"{message['role']}: {message['content']}\n"
+def get_groq_client(api_key=None):
+    final_key = api_key or os.getenv("GROQ_API_KEY")
 
-    user_prompt = f"""
-    Customer query: {user_query}
+    if not final_key:
+        raise ValueError("Groq API key is missing.")
 
-    Detected intent: {intent}
+    return Groq(api_key=final_key)
 
-    Relevant FAQ answer:
-    {faq_answer if faq_answer else "No direct FAQ match found."}
 
-    Recent conversation:
-    {context}
+def generate_answer(user_message, retrieved_context, api_key=None):
+    faq_answer = search_faqs(user_message)
 
-    Write the best customer support response.
-    """
+    if faq_answer:
+        return faq_answer
 
-    response = client.responses.create(
-        model="gpt-4.1-mini",
-        input=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt}
-        ]
+    intent = detect_intent(user_message)
+    client = get_groq_client(api_key)
+
+    prompt = f"""
+You are a helpful RAG-based customer support assistant.
+
+User intent: {intent}
+
+Use ONLY the retrieved support context below to answer the user's question.
+Do not make up policies, prices, features, or rules.
+
+If the answer is not present in the retrieved context, say:
+"I don't have enough information in the uploaded support document."
+
+Retrieved support context:
+{retrieved_context}
+
+User question:
+{user_message}
+"""
+
+    response = client.chat.completions.create(
+        model="llama-3.3-70b-versatile",
+        messages=[
+            {
+                "role": "system",
+                "content": "You are a polite customer support assistant that answers using retrieved context only."
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        temperature=0.3
     )
 
-    return response.output_text
+    answer = response.choices[0].message.content
 
+    if should_escalate(user_message, answer):
+        answer += escalation_message()
 
-def get_chatbot_response(user_query, chat_history):
-    """
-    Main chatbot pipeline:
-    1. Detect intent
-    2. Search FAQ knowledge base
-    3. Decide whether escalation is needed
-    4. Generate response
-    """
-    faqs = load_faqs()
-    intent = detect_intent(user_query)
-    faq_match, score = find_best_faq_match(user_query, faqs)
-
-    faq_answer = faq_match["answer"] if faq_match else None
-
-    if intent == "Escalation Required":
-        ticket = create_escalation_ticket(user_query, intent)
-        response = (
-            "I understand that this issue needs extra attention. "
-            "I am escalating this to a human support agent.\n\n"
-            + ticket
-        )
-        return response, intent, score
-
-    response = generate_llm_response(
-        user_query=user_query,
-        chat_history=chat_history,
-        faq_answer=faq_answer,
-        intent=intent
-    )
-
-    return response, intent, score
+    return answer

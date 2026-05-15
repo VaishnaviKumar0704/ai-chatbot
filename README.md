@@ -1,59 +1,32 @@
-# AI Chatbot for Customer Support
+# RAG-Based AI Support Assistant
 
-A GenAI-based customer support chatbot that answers FAQs, resolves common issues, detects user intent, remembers conversation context, and escalates complex queries.
+This is a RAG-based customer support chatbot built using Streamlit, Groq API, FAISS, and sentence-transformers.
 
 ## Features
 
-- FAQ answering from a simple knowledge base
-- LLM-powered contextual responses
-- Intent detection: FAQ, issue resolution, refund/billing, technical issue, escalation
-- Conversation memory
-- Escalation message generation for complex queries
-- Streamlit web interface
+- Upload PDF support documents
+- Extract and chunk document text
+- Generate embeddings using sentence-transformers
+- Store embeddings in FAISS vector index
+- Retrieve relevant document chunks
+- Generate answers using Groq API
+- Escalate complex queries to human support
 
 ## Tech Stack
 
-Python, Streamlit, OpenAI API, Prompt Engineering, JSON Knowledge Base
+- Python
+- Streamlit
+- Groq API
+- FAISS
+- Sentence Transformers
+- pypdf
 
-## Project Structure
+## How It Works
 
-```
-customer_support_ai_chatbot/
-│
-├── app.py
-├── chatbot.py
-├── intent_detector.py
-├── knowledge_base.py
-├── escalation.py
-├── requirements.txt
-├── .env.example
-├── data/
-│   └── faqs.json
-└── README.md
-```
+User question → document retrieval → relevant context → Groq LLM → final answer
 
-## Setup
-
-### 1. Install dependencies
+## Run Locally
 
 ```bash
 pip install -r requirements.txt
-```
-
-### 2. Add your OpenAI API key
-
-Create a `.env` file in the project folder:
-
-```bash
-OPENAI_API_KEY=your_api_key_here
-```
-
-### 3. Run the app
-
-```bash
 streamlit run app.py
-```
-
-## Resume Line
-
-Developed an LLM-based customer support chatbot capable of contextual query resolution, FAQ handling, intent detection, and automated escalation using prompt engineering and API integration.

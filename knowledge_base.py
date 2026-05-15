@@ -1,33 +1,26 @@
 import json
-from difflib import SequenceMatcher
+from pathlib import Path
 
 
-def load_faqs(file_path="data/faqs.json"):
-    """Load FAQ knowledge base from JSON file."""
-    with open(file_path, "r", encoding="utf-8") as file:
+FAQ_PATH = Path("data/faqs.json")
+
+
+def load_faqs():
+    if not FAQ_PATH.exists():
+        return []
+
+    with open(FAQ_PATH, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
-def find_best_faq_match(user_query, faqs, threshold=0.45):
-    """
-    Finds the closest FAQ question using simple text similarity.
-    This keeps the project beginner-friendly without needing vector databases.
-    """
-    best_match = None
-    best_score = 0
+def search_faqs(user_message):
+    faqs = load_faqs()
+    user_text = user_message.lower()
 
-    for faq in faqs:
-        score = SequenceMatcher(
-            None,
-            user_query.lower(),
-            faq["question"].lower()
-        ).ratio()
+    for item in faqs:
+        question = item["question"].lower()
 
-        if score > best_score:
-            best_score = score
-            best_match = faq
+        if question in user_text or user_text in question:
+            return item["answer"]
 
-    if best_score >= threshold:
-        return best_match, best_score
-
-    return None, best_score
+    return None

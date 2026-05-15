@@ -1,18 +1,23 @@
-def create_escalation_ticket(user_query, intent):
-    """
-    Creates a simple escalation ticket message.
-    In a real SaaS system, this could be sent to Zendesk, Freshdesk, Jira, etc.
-    """
-    ticket = f"""
-    Escalation Ticket Created
+def should_escalate(user_message, answer):
+    message = user_message.lower()
+    response = answer.lower()
 
-    Issue Type: {intent}
-    Customer Query: {user_query}
+    escalation_words = ["human", "agent", "manager", "complaint", "urgent", "escalate"]
 
-    Status: Forwarded to human support team.
-    Priority: High
+    if any(word in message for word in escalation_words):
+        return True
 
-    Suggested Action:
-    A support agent should review this query and contact the customer with a personalized resolution.
-    """
-    return ticket
+    if "don't have enough information" in response:
+        return True
+
+    if "not available in the provided context" in response:
+        return True
+
+    return False
+
+
+def escalation_message():
+    return (
+        "\n\nThis query may need human support. "
+        "I recommend escalating it to the support team for a more accurate resolution."
+    )
